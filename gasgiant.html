@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Gas Giant Creator</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#131722; --border:#242a38;
+    --ac08:#ffb454; --ac18:#ffb45433; --sky2:#7ad9ff; --ink2:#9aa4b8;
+    --text:#e8ecf4;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:'JetBrains Mono',monospace;}
+  #ggRoot{display:flex;flex-wrap:wrap;gap:14px;padding:14px;max-width:1100px;margin:0 auto;}
+  #ggCanvasWrap{flex:1 1 340px;min-width:280px;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  #ggCanvas{width:100%;max-width:420px;aspect-ratio:1/1;background:#05060a;border-radius:50%;
+    border:1px solid var(--border);touch-action:none;cursor:grab;}
+  #ggCanvas:active{cursor:grabbing;}
+  #ggPanel{flex:1 1 320px;min-width:280px;display:flex;flex-direction:column;gap:10px;
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;
+    max-height:640px;overflow-y:auto;}
+  .ggSection{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);
+    padding-top:10px;}
+  .ggSection:first-child{border-top:none;padding-top:0;}
+  .ggSectionTitle{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sky2);
+    font-weight:600;}
+  .ggRow{display:flex;flex-direction:column;gap:3px;}
+  .ggRowHead{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);}
+  .ggRowHead span.val{color:var(--ac08);font-weight:600;}
+  input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:var(--border);
+    border-radius:2px;outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;
+    border-radius:50%;background:var(--ac08);cursor:pointer;border:2px solid #0b0e14;}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;
+    background:var(--ac08);cursor:pointer;border:2px solid #0b0e14;}
+  input[type=color]{width:100%;height:30px;border:1px solid var(--border);border-radius:6px;
+    background:transparent;padding:0;cursor:pointer;}
+  select{width:100%;background:#0d1119;color:var(--text);border:1px solid var(--border);
+    border-radius:6px;padding:6px;font-family:inherit;font-size:12px;}
+  .ggColorGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .ggColorItem{display:flex;flex-direction:column;gap:3px;}
+  .ggColorItem label{font-size:11px;color:var(--ink2);}
+  .ggBtnRow{display:flex;gap:8px;flex-wrap:wrap;}
+  button{background:#0d1119;color:var(--text);border:1px solid var(--border);border-radius:6px;
+    padding:8px 12px;font-family:inherit;font-size:12px;cursor:pointer;flex:1;}
+  button:hover{border-color:var(--ac08);}
+  button.primary{background:var(--ac18);border-color:var(--ac08);color:var(--ac08);}
+  #ggSeedRow{display:flex;gap:8px;align-items:center;}
+  #ggSeedRow input[type=text]{flex:1;background:#0d1119;color:var(--text);border:1px solid var(--border);
+    border-radius:6px;padding:6px 8px;font-family:inherit;font-size:12px;}
+  #ggHint{font-size:10.5px;color:var(--ink2);text-align:center;}
+  @media (max-width:640px){
+    #ggPanel{max-height:none;}
+  }
+</style>
+</head>
+<body>
+<div id="ggRoot">
+
+  <div id="ggCanvasWrap">
+    <canvas id="ggCanvas" width="440" height="440"></canvas>
+    <div id="ggHint">drag to rotate &middot; sliders for exact lat/lon</div>
+
+    <div class="ggRow" style="width:100%;max-width:420px;">
+      <div class="ggRowHead"><span>Longitude</span><span class="val" id="ggLonVal">0&deg;</span></div>
+      <input type="range" id="ggLon" min="-180" max="180" step="1" value="0">
+    </div>
+    <div class="ggRow" style="width:100%;max-width:420px;">
+      <div class="ggRowHead"><span>Latitude</span><span class="val" id="ggLatVal">15&deg;</span></div>
+      <input type="range" id="ggLat" min="-89" max="89" step="1" value="15">
+    </div>
+  </div>
+
+  <div id="ggPanel">
+
+    <div class="ggSection">
+      <div class="ggSectionTitle">Colors</div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Hue shift</span><span class="val" id="ggHueVal">0&deg;</span></div>
+        <input type="range" id="ggHue" min="-180" max="180" step="1" value="0">
+      </div>
+      <div class="ggColorGrid">
+        <div class="ggColorItem"><label>Main color</label><input type="color" id="ggMainColor" value="#d9a463"></div>
+        <div class="ggColorItem"><label>Accent color</label><input type="color" id="ggAccentColor" value="#8a5a2e"></div>
+        <div class="ggColorItem"><label>Band highlight</label><input type="color" id="ggHighColor" value="#f0d8a8"></div>
+        <div class="ggColorItem"><label>Polar hood</label><input type="color" id="ggPolarColor" value="#5c3f28"></div>
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Color mix ratio</span><span class="val" id="ggMixVal">50%</span></div>
+        <input type="range" id="ggMix" min="0" max="100" step="1" value="50">
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Saturation</span><span class="val" id="ggSatVal">100%</span></div>
+        <input type="range" id="ggSat" min="0" max="150" step="1" value="100">
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Brightness</span><span class="val" id="ggBriVal">100%</span></div>
+        <input type="range" id="ggBri" min="40" max="160" step="1" value="100">
+      </div>
+    </div>
+
+    <div class="ggSection">
+      <div class="ggSectionTitle">Bands</div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Number of bands</span><span class="val" id="ggBandsVal">8</span></div>
+        <input type="range" id="ggBands" min="2" max="24" step="1" value="8">
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Band sharpness</span><span class="val" id="ggBandSharpVal">50%</span></div>
+        <input type="range" id="ggBandSharp" min="0" max="100" step="1" value="50">
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Band irregularity</span><span class="val" id="ggBandIrregVal">20%</span></div>
+        <input type="range" id="ggBandIrreg" min="0" max="100" step="1" value="20">
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Band width</span><span class="val" id="ggBandWidthVal">50%</span></div>
+        <input type="range" id="ggBandWidth" min="5" max="95" step="1" value="50">
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Highlight width</span><span class="val" id="ggHighWidthVal">50%</span></div>
+        <input type="range" id="ggHighWidth" min="5" max="95" step="1" value="50">
+      </div>
+    </div>
+
+    <div class="ggSection">
+      <div class="ggSectionTitle">Turbulence</div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Turbulence strength</span><span class="val" id="ggTurbVal">35%</span></div>
+        <input type="range" id="ggTurb" min="0" max="100" step="1" value="35">
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Turbulence scale</span><span class="val" id="ggTurbScaleVal">4</span></div>
+        <input type="range" id="ggTurbScale" min="1" max="12" step="1" value="4">
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Jet-stream warp</span><span class="val" id="ggWarpVal">30%</span></div>
+        <input type="range" id="ggWarp" min="0" max="100" step="1" value="30">
+      </div>
+    </div>
+
+    <div class="ggSection">
+      <div class="ggSectionTitle">Storms</div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Storm count</span><span class="val" id="ggStormCountVal">1</span></div>
+        <input type="range" id="ggStormCount" min="0" max="6" step="1" value="1">
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Storm size</span><span class="val" id="ggStormSizeVal">50%</span></div>
+        <input type="range" id="ggStormSize" min="10" max="100" step="1" value="50">
+      </div>
+    </div>
+
+    <div class="ggSection">
+      <div class="ggSectionTitle">Global</div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Polar hood size</span><span class="val" id="ggPolarSizeVal">15%</span></div>
+        <input type="range" id="ggPolarSize" min="0" max="50" step="1" value="15">
+      </div>
+      <div class="ggRow">
+        <div class="ggRowHead"><span>Shading (3D falloff)</span><span class="val" id="ggShadeVal">55%</span></div>
+        <input type="range" id="ggShade" min="0" max="100" step="1" value="55">
+      </div>
+    </div>
+
+    <div class="ggSection">
+      <div class="ggSectionTitle">Seed</div>
+      <div id="ggSeedRow">
+        <input type="text" id="ggSeed" value="42">
+        <button id="ggRandomSeed">Randomize</button>
+      </div>
+      <div class="ggBtnRow">
+        <button id="ggExportJson">Export JSON</button>
+        <button id="ggExportPng" class="primary">Export PNG</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('ggCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2, R = W/2 - 4;
+
+  const S = {
+    mainColor: '#d9a463', accentColor: '#8a5a2e', highColor: '#f0d8a8', polarColor: '#5c3f28',
+    hue: 0,
+    mix: 50, sat: 100, bri: 100,
+    bands: 8, bandSharp: 50, bandIrreg: 20, bandWidth: 50, highWidth: 50,
+    turb: 35, turbScale: 4, warp: 30,
+    stormCount: 1, stormSize: 50,
+    polarSize: 15, shade: 55,
+    lon: 0, lat: 15,
+    seed: 42
+  };
+
+  function hashRand(x){
+    x = Math.sin(x)*43758.5453;
+    return x - Math.floor(x);
+  }
+  function seededNoise2D(x, y, seed){
+    const n = Math.sin(x*127.1 + y*311.7 + seed*74.7)*43758.5453123;
+    return n - Math.floor(n);
+  }
+  function smoothNoise(x, y, seed){
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = x - xi, yf = y - yi;
+    const a = seededNoise2D(xi, yi, seed);
+    const b = seededNoise2D(xi+1, yi, seed);
+    const c = seededNoise2D(xi, yi+1, seed);
+    const d = seededNoise2D(xi+1, yi+1, seed);
+    const u = xf*xf*(3-2*xf), v = yf*yf*(3-2*yf);
+    return a*(1-u)*(1-v) + b*u*(1-v) + c*(1-u)*v + d*u*v;
+  }
+  function fbm(x, y, seed, octaves){
+    let val = 0, amp = 0.5, freq = 1;
+    for(let i=0;i<octaves;i++){
+      val += amp * smoothNoise(x*freq, y*freq, seed + i*17.13);
+      freq *= 2; amp *= 0.5;
+    }
+    return val;
+  }
+
+  function hexToRgb(hex){
+    const n = parseInt(hex.slice(1),16);
+    return [(n>>16)&255, (n>>8)&255, n&255];
+  }
+  function rgbToHsl(r,g,b){
+    r/=255; g/=255; b/=255;
+    const max=Math.max(r,g,b), min=Math.min(r,g,b);
+    let h,s,l=(max+min)/2;
+    if(max===min){h=s=0;}
+    else{
+      const d=max-min;
+      s = l>0.5 ? d/(2-max-min) : d/(max+min);
+      switch(max){
+        case r: h=(g-b)/d+(g<b?6:0); break;
+        case g: h=(b-r)/d+2; break;
+        case b: h=(r-g)/d+4; break;
+      }
+      h/=6;
+    }
+    return [h,s,l];
+  }
+  function hslToRgb(h,s,l){
+    let r,g,b;
+    if(s===0){r=g=b=l;}
+    else{
+      const hue2rgb=(p,q,t)=>{
+        if(t<0)t+=1; if(t>1)t-=1;
+        if(t<1/6) return p+(q-p)*6*t;
+        if(t<1/2) return q;
+        if(t<2/3) return p+(q-p)*(2/3-t)*6;
+        return p;
+      };
+      const q = l<0.5 ? l*(1+s) : l+s-l*s;
+      const p = 2*l-q;
+      r = hue2rgb(p,q,h+1/3);
+      g = hue2rgb(p,q,h);
+      b = hue2rgb(p,q,h-1/3);
+    }
+    return [Math.round(r*255), Math.round(g*255), Math.round(b*255)];
+  }
+  function lerp(a,b,t){ return a+(b-a)*t; }
+  function lerpColor(c1, c2, t){
+    return [lerp(c1[0],c2[0],t), lerp(c1[1],c2[1],t), lerp(c1[2],c2[2],t)];
+  }
+  function applySatBri(rgb, satMul, briMul){
+    let [h,s,l] = rgbToHsl(rgb[0],rgb[1],rgb[2]);
+    s = Math.min(1, s*satMul);
+    l = Math.min(1, l*briMul);
+    return hslToRgb(h,s,l);
+  }
+  function hueShift(rgb, degrees){
+    if(degrees === 0) return rgb;
+    let [h,s,l] = rgbToHsl(rgb[0],rgb[1],rgb[2]);
+    h = ((h + degrees/360) % 1 + 1) % 1;
+    return hslToRgb(h,s,l);
+  }
+
+  // storms: fixed pseudo-random positions seeded by seed + index
+  function getStorms(){
+    const storms = [];
+    for(let i=0;i<S.stormCount;i++){
+      const rs = S.seed + i*91.7;
+      const lat = (hashRand(rs*1.1)-0.5)*140; // -70..70
+      const lon = hashRand(rs*2.3)*360 - 180;
+      const size = 0.05 + (S.stormSize/100)*0.18 * (0.6+0.8*hashRand(rs*3.7));
+      storms.push({lat, lon, size});
+    }
+    return storms;
+  }
+
+  function render(){
+    ctx.clearRect(0,0,W,H);
+
+    const mainRgb = hueShift(hexToRgb(S.mainColor), S.hue);
+    const accRgb = hueShift(hexToRgb(S.accentColor), S.hue);
+    const highRgb = hueShift(hexToRgb(S.highColor), S.hue);
+    const polarRgb = hueShift(hexToRgb(S.polarColor), S.hue);
+    const satMul = S.sat/100, briMul = S.bri/100;
+    const mixT = S.mix/100;
+
+    const lonRad = S.lon * Math.PI/180;
+    const latRad = S.lat * Math.PI/180;
+
+    const storms = getStorms();
+
+    const img = ctx.createImageData(W, H);
+    const data = img.data;
+
+    // simple light direction (upper-left-ish, matching typical sprite lighting)
+    const lightDir = {x:-0.5, y:-0.4, z:0.75};
+    const lightLen = Math.hypot(lightDir.x,lightDir.y,lightDir.z);
+    lightDir.x/=lightLen; lightDir.y/=lightLen; lightDir.z/=lightLen;
+
+    for(let py=0; py<H; py++){
+      for(let px=0; px<W; px++){
+        const dx = (px-cx)/R, dy=(py-cy)/R;
+        const d2 = dx*dx+dy*dy;
+        const idx = (py*W+px)*4;
+        if(d2 > 1){
+          data[idx+3] = 0;
+          continue;
+        }
+        const dz = Math.sqrt(1-d2);
+
+        // sphere-space normal (screen space, camera looking down -z)
+        let nx = dx, ny = -dy, nz = dz;
+
+        // rotate by lat/lon to get planet-local coordinates for sampling
+        // rotate around Y (longitude) then X (latitude) inverse to bring view vector into planet frame
+        const cosLon = Math.cos(-lonRad), sinLon = Math.sin(-lonRad);
+        let rx = nx*cosLon - nz*sinLon;
+        let rz = nx*sinLon + nz*cosLon;
+        let ry = ny;
+        const cosLat = Math.cos(-latRad), sinLat = Math.sin(-latRad);
+        let ry2 = ry*cosLat - rz*sinLat;
+        let rz2 = ry*sinLat + rz*cosLat;
+        rx = rx; ry = ry2; rz = rz2;
+
+        // convert to lat/lon on the planet
+        const lat = Math.asin(Math.max(-1,Math.min(1,ry)));
+        const lon = Math.atan2(rx, rz);
+
+        const v = lat / (Math.PI/2); // -1..1
+        // wrap longitude into a periodic 2D coordinate (cos/sin) instead of raw
+        // angle, so noise sampled from it has no seam at the +-180 boundary
+        const lonWrapX = Math.cos(lon), lonWrapY = Math.sin(lon);
+
+        // --- jet-stream shear ---
+        // real gas giants (Jupiter) don't have one shared turbulence field: each
+        // latitude band is dragged sideways by its own zonal jet, at alternating
+        // speed/direction, so texture *within* a band streaks along lines of
+        // constant latitude while band *edges* shear and tear into eddies.
+        const bandFreqRaw = S.bands;
+        const jetPhase = (v*0.5+0.5) * bandFreqRaw;
+        // alternating per-band shear direction/speed via a stepped hash, not a
+        // continuous function, so neighboring bands visibly counter-flow
+        const jetIndex = Math.floor(jetPhase);
+        const jetDir = (hashRand(jetIndex*12.9898 + S.seed*3.7) > 0.5) ? 1 : -1;
+        const jetSpeed = 0.6 + hashRand(jetIndex*7.233 + S.seed*1.13) * 1.4;
+        const shear = lonWrapX*jetDir*jetSpeed;
+        const shearY = lonWrapY*jetDir*jetSpeed;
+
+        // domain warp for large-scale jet-stream meander (the band centerline
+        // wobbles north/south rather than sitting on a perfect parallel)
+        const warpAmt = (S.warp/100) * 0.6;
+        const warpNoise = fbm(lonWrapX*3 + lonWrapY*3 + S.seed*0.31, v*6 + 50, S.seed, 3);
+        const vWarped = v + (warpNoise-0.5)*warpAmt;
+
+        // band pattern based on latitude (vWarped)
+        const bandFreq = S.bands;
+        let bandPhase = (vWarped*0.5+0.5) * bandFreq;
+        const bandIrreg = (S.bandIrreg/100);
+        // edge irregularity sampled ALONG the shear direction, not the raw lon,
+        // so band boundaries fray into the same flow-aligned tendrils seen in
+        // JunoCam "folded filamentary region" imagery instead of a clean sine wobble
+        bandPhase += fbm(shear*2+S.seed, shearY*2+v*4+S.seed*2, S.seed+9, 3) * bandIrreg * 2.5;
+        let bandWave = Math.sin(bandPhase*Math.PI);
+        // band width: bias the wave so the "main color" portion of each cycle
+        // can be wider or narrower than the "accent" portion, instead of a
+        // fixed 50/50 split from a plain sine (real belts and zones are rarely
+        // equal width)
+        const widthBias = (S.bandWidth-50)/50; // -1..1
+        if(widthBias !== 0){
+          const t01 = bandWave*0.5+0.5;
+          const k = Math.pow(2, widthBias*2); // <1 widens main, >1 narrows it
+          bandWave = (Math.pow(t01, k))*2-1;
+        }
+        const sharp = S.bandSharp/100;
+        bandWave = Math.sign(bandWave) * Math.pow(Math.abs(bandWave), lerp(1, 0.15, sharp));
+        let bandT = bandWave*0.5+0.5; // 0..1
+
+        // --- fine filament texture ---
+        // one low-frequency field for broad turbulent mixing (as before), plus
+        // a second, higher-frequency field stretched hard along the shear axis
+        // to read as thin streaky filaments rather than blobby noise
+        const turbAmt = S.turb/100;
+        const scale = S.turbScale;
+        const turbN = fbm(lonWrapX*scale*2 + S.seed*1.7, lonWrapY*scale*2 + vWarped*scale*4 + S.seed*3.1, S.seed+21, 4);
+
+        const filScale = scale*3.2;
+        const filamentN = fbm(
+          shear*filScale*0.35 + S.seed*2.9,
+          v*filScale*5 + shearY*filScale*0.35 + S.seed*4.4,
+          S.seed+63, 3
+        );
+
+        bandT = lerp(bandT, turbN, turbAmt*0.55);
+        bandT = lerp(bandT, filamentN, turbAmt*0.35);
+        bandT = Math.max(0, Math.min(1, bandT));
+
+        // eddies peeling off band edges: strongest where bandWave is near zero
+        // (the belt/zone boundary), fading toward band centers
+        const edgeProximity = 1 - Math.abs(bandWave);
+        const eddyN = fbm(shear*6 + S.seed*5.5, shearY*6 + v*10 + S.seed*6.6, S.seed+81, 3);
+        const eddyMask = Math.pow(edgeProximity, 3) * (turbAmt*0.8);
+
+        // base color mixing: main <-> accent by band, with highlight streaks
+        let rgb = lerpColor(mainRgb, accRgb, lerp(1-mixT, mixT, bandT));
+
+        // per-band color variance: real belts/zones aren't uniformly the same
+        // two colors — each band index gets a slight independent hue/brightness
+        // nudge so neighboring bands read as distinct rather than repeating
+        const bandVar = hashRand(jetIndex*33.7 + S.seed*9.1) - 0.5;
+        rgb = lerpColor(rgb, accRgb, Math.max(0, bandVar)*0.25);
+        rgb = lerpColor(rgb, mainRgb, Math.max(0, -bandVar)*0.25);
+
+        // fine filament streaks lighten/darken along the flow direction
+        rgb = lerpColor(rgb, highRgb, Math.max(0, filamentN-0.55)*0.6);
+        rgb = lerpColor(rgb, accRgb, Math.max(0, 0.4-filamentN)*0.4);
+
+        // eddies torn off band edges: swirl of accent/highlight, not a flat tint
+        if(eddyMask > 0.001){
+          const eddyColor = lerpColor(accRgb, highRgb, eddyN);
+          rgb = lerpColor(rgb, eddyColor, eddyMask*0.6);
+        }
+
+        // highlight streak where bandWave near extreme; width controls how
+        // much of the band cycle the streak covers (lower power = wider streak)
+        const highWidthNorm = S.highWidth/100;
+        const highPow = lerp(14, 1.5, highWidthNorm);
+        const highMask = Math.pow(Math.max(0, bandWave), highPow);
+        rgb = lerpColor(rgb, highRgb, highMask*0.5);
+
+        // polar hood
+        const polarSize = S.polarSize/100;
+        const polarMask = Math.max(0, (Math.abs(v) - (1-polarSize*1.4)) / Math.max(0.001, polarSize*1.4));
+        const polarT = Math.min(1, Math.max(0, polarMask));
+        const polarSmooth = polarT*polarT*(3-2*polarT);
+        rgb = lerpColor(rgb, polarRgb, polarSmooth);
+
+        // storms: circular spots blended with accent/highlight swirl
+        for(const st of storms){
+          const stLat = st.lat*Math.PI/180, stLon = st.lon*Math.PI/180;
+          const dLat = lat - stLat, dLon = ((lon-stLon+Math.PI)%(2*Math.PI))-Math.PI;
+          const dist = Math.sqrt(dLat*dLat + dLon*dLon*Math.cos(stLat)*Math.cos(stLat));
+          const stormMask = Math.max(0, 1 - dist/st.size);
+          if(stormMask>0){
+            const sm = stormMask*stormMask;
+            const swirl = fbm(dLon*8+S.seed, dLat*8+S.seed, S.seed+55, 2);
+            const stormColor = lerpColor(highRgb, accRgb, swirl);
+            rgb = lerpColor(rgb, stormColor, sm*0.85);
+          }
+        }
+
+        rgb = applySatBri(rgb, satMul, briMul);
+
+        // shading: lambertian-ish falloff from light dir + limb darkening
+        const shadeAmt = S.shade/100;
+        let diffuse = nx*lightDir.x + ny*lightDir.y + nz*lightDir.z;
+        diffuse = diffuse*0.5+0.5;
+        const limb = Math.pow(nz, 0.6);
+        const lightMul = lerp(1, diffuse*0.85+0.25*limb, shadeAmt);
+
+        rgb = [rgb[0]*lightMul, rgb[1]*lightMul, rgb[2]*lightMul];
+
+        data[idx] = Math.max(0,Math.min(255,rgb[0]));
+        data[idx+1] = Math.max(0,Math.min(255,rgb[1]));
+        data[idx+2] = Math.max(0,Math.min(255,rgb[2]));
+        data[idx+3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  // --- UI bindings ---
+  // 'input' fires continuously while dragging: update the label + state only.
+  // 'change' fires once on release: that's when the expensive render runs.
+  // This keeps sliders responsive on mobile instead of lagging every frame.
+  function bindRange(id, valId, key, suffix, isFloat){
+    const el = document.getElementById(id);
+    const valEl = document.getElementById(valId);
+    el.addEventListener('input', ()=>{
+      S[key] = isFloat ? parseFloat(el.value) : parseInt(el.value,10);
+      valEl.textContent = el.value + (suffix||'');
+    });
+    el.addEventListener('change', render);
+  }
+  bindRange('ggLon','ggLonVal','lon','\u00b0');
+  bindRange('ggLat','ggLatVal','lat','\u00b0');
+  bindRange('ggHue','ggHueVal','hue','\u00b0');
+  bindRange('ggMix','ggMixVal','mix','%');
+  bindRange('ggSat','ggSatVal','sat','%');
+  bindRange('ggBri','ggBriVal','bri','%');
+  bindRange('ggBands','ggBandsVal','bands','');
+  bindRange('ggBandSharp','ggBandSharpVal','bandSharp','%');
+  bindRange('ggBandIrreg','ggBandIrregVal','bandIrreg','%');
+  bindRange('ggBandWidth','ggBandWidthVal','bandWidth','%');
+  bindRange('ggHighWidth','ggHighWidthVal','highWidth','%');
+  bindRange('ggTurb','ggTurbVal','turb','%');
+  bindRange('ggTurbScale','ggTurbScaleVal','turbScale','');
+  bindRange('ggWarp','ggWarpVal','warp','%');
+  bindRange('ggStormCount','ggStormCountVal','stormCount','');
+  bindRange('ggStormSize','ggStormSizeVal','stormSize','%');
+  bindRange('ggPolarSize','ggPolarSizeVal','polarSize','%');
+  bindRange('ggShade','ggShadeVal','shade','%');
+
+  ['ggMainColor','ggAccentColor','ggHighColor','ggPolarColor'].forEach((id, i)=>{
+    const key = ['mainColor','accentColor','highColor','polarColor'][i];
+    const el = document.getElementById(id);
+    el.addEventListener('input', (e)=>{ S[key] = e.target.value; });
+    el.addEventListener('change', render);
+  });
+
+  document.getElementById('ggSeed').addEventListener('change', (e)=>{
+    const v = parseInt(e.target.value,10);
+    S.seed = isNaN(v) ? 0 : v;
+    render();
+  });
+  document.getElementById('ggRandomSeed').addEventListener('click', ()=>{
+    const v = Math.floor(Math.random()*100000);
+    document.getElementById('ggSeed').value = v;
+    S.seed = v;
+    render();
+  });
+
+  // drag-to-rotate on canvas
+  // rendering is throttled to one frame via requestAnimationFrame instead of
+  // firing on every raw pointermove, so dragging stays smooth instead of
+  // queuing up a render per pixel of movement
+  let dragging = false, lastX=0, lastY=0, rafPending = false;
+  function pointerDown(x,y){ dragging = true; lastX=x; lastY=y; }
+  function pointerMove(x,y){
+    if(!dragging) return;
+    const dx = x-lastX, dy = y-lastY;
+    lastX=x; lastY=y;
+    S.lon = ((S.lon + dx*0.5 + 180) % 360 + 360) % 360 - 180;
+    S.lat = Math.max(-89, Math.min(89, S.lat - dy*0.5));
+    document.getElementById('ggLon').value = Math.round(S.lon);
+    document.getElementById('ggLat').value = Math.round(S.lat);
+    document.getElementById('ggLonVal').textContent = Math.round(S.lon)+'\u00b0';
+    document.getElementById('ggLatVal').textContent = Math.round(S.lat)+'\u00b0';
+    if(!rafPending){
+      rafPending = true;
+      requestAnimationFrame(()=>{ rafPending = false; render(); });
+    }
+  }
+  function pointerUp(){ dragging = false; }
+
+  canvas.addEventListener('mousedown', e=>pointerDown(e.clientX, e.clientY));
+  window.addEventListener('mousemove', e=>pointerMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', pointerUp);
+  canvas.addEventListener('touchstart', e=>{
+    const t = e.touches[0]; pointerDown(t.clientX, t.clientY); e.preventDefault();
+  }, {passive:false});
+  canvas.addEventListener('touchmove', e=>{
+    const t = e.touches[0]; pointerMove(t.clientX, t.clientY); e.preventDefault();
+  }, {passive:false});
+  canvas.addEventListener('touchend', pointerUp);
+
+  // export
+  document.getElementById('ggExportJson').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'gasgiant_' + S.seed + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+  document.getElementById('ggExportPng').addEventListener('click', ()=>{
+    canvas.toBlob(blob=>{
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'gasgiant_' + S.seed + '.png';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  });
+
+  // expose for integration
+  window.GasGiantCreator = {
+    getState: ()=>({...S}),
+    setState: (partial)=>{ Object.assign(S, partial); render(); },
+    render
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

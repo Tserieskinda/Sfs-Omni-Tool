@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Realistic Planet Cloud & Vortex Studio</title>
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --panel-bg: #14161d;
+            --card-bg: #1f222e;
+            --accent-color: #007aff;
+            --text-main: #f0f2f5;
+            --text-muted: #8e95a5;
+            --border-color: #2a2e3d;
+        }
+
+        * {
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header-bar {
+            width: 100%;
+            text-align: center;
+            padding: 12px 16px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-bar h1 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 1200px;
+            padding: 12px;
+            gap: 16px;
+        }
+
+        @media (min-width: 850px) {
+            .app-container {
+                flex-direction: row;
+                padding: 24px;
+                gap: 24px;
+                align-items: flex-start;
+            }
+        }
+
+        .preview-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+        }
+
+        @media (min-width: 850px) {
+            .preview-column {
+                position: sticky;
+                top: 24px;
+                width: 380px;
+                flex-shrink: 0;
+            }
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            background: #000;
+            background-image: 
+                linear-gradient(45deg, #181a20 25%, transparent 25%), 
+                linear-gradient(-45deg, #181a20 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #181a20 75%), 
+                linear-gradient(-45deg, transparent 75%, #181a20 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+            padding: 8px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            max-width: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-width: 360px;
+            border-radius: 6px;
+        }
+
+        .btn-export {
+            background: #34c759;
+            color: #fff;
+            border: none;
+            width: 100%;
+            max-width: 360px;
+            padding: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-export:active {
+            background: #2a9d47;
+        }
+
+        .controls-column {
+            flex: 1;
+            background: var(--panel-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+        }
+
+        .section {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 12px 14px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent-color);
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        @media (min-width: 500px) {
+            .grid-2 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="range"], select {
+            width: 100%;
+            height: 36px;
+            background: #121318;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 6px;
+            padding: 0 8px;
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            height: 6px;
+            padding: 0;
+            background: #2a2e3d;
+            border: none;
+            border-radius: 3px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+        }
+
+        .val-disp {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .val-num {
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #121318;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        input[type="color"] {
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #2a2e3d;
+            transition: .2s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .2s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-color);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-bar">
+        <h1>Realistic Planet Cloud Studio</h1>
+    </div>
+
+    <div class="app-container">
+        <!-- Canvas Sticky Column -->
+        <div class="preview-column">
+            <div class="canvas-wrapper">
+                <canvas id="cloudCanvas" width="360" height="360"></canvas>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+                <label for="exportRes" style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap;">Export Size</label>
+                <select id="exportRes" style="flex:1; background:#121318; color:#fff; border:1px solid var(--border-color); border-radius:6px; padding:6px; font-size:0.78rem;">
+                    <option value="512">512 × 512</option>
+                    <option value="1024" selected>1024 × 1024</option>
+                    <option value="2048">2048 × 2048</option>
+                    <option value="4096">4096 × 4096</option>
+                </select>
+            </div>
+            <button class="btn-export" id="exportBtn" onclick="exportCloudPNG()">Export Transparent PNG</button>
+        </div>
+
+        <!-- Controls Column -->
+        <div class="controls-column">
+            
+            <!-- REALISTIC ROCKY PLANET MODE TOGGLE -->
+            <div class="section" style="border: 1px solid var(--accent-color);">
+                <div class="toggle-container" onclick="toggleRealisticMode()">
+                    <div>
+                        <div style="font-weight: 700; font-size: 0.85rem; color: #fff;">Realistic Rocky Planet Mode</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted);">Enforces atmospheric dynamics & realistic scales</div>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="rockyModeToggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- PRESETS DROPDOWN -->
+            <div class="section">
+                <div class="section-title">Cloud Archetype Pattern</div>
+                <div class="control-group">
+                    <select id="presetSelect" onchange="applyPresetDropdown()">
+                        <option value="earth">Earthlike Rocky Planet (Default)</option>
+                        <option value="cirrus">High-Altitude Wispy Cirrus</option>
+                        <option value="stormy">Dense Tropical / Cyclone Active</option>
+                        <option value="trappist">TRAPPIST-1e Eyeball (Central Vortex)</option>
+                        <option value="venus">Thick Venusian Cloud Deck</option>
+                        <option value="gasgiant">Gas Giant Zonal Shear</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- PATTERN VARIATION -->
+            <div class="section">
+                <div class="section-title">Pattern Variation</div>
+                <div class="control-group">
+                    <label>Pattern Seed</label>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <input id="patternSeed" type="range" min="0" max="999" step="1" value="0" style="flex:1;">
+                        <button type="button" onclick="rerollPattern()" style="padding:8px 10px; border:none; border-radius:6px; background:var(--accent-color); color:#fff; font-weight:bold; cursor:pointer; font-size:0.8rem; white-space:nowrap;">🎲 Reroll</button>
+                    </div>
+                    <div class="val-disp"><span>Same style, different arrangement</span><span id="patternSeedVal" class="val-num">0</span></div>
+                </div>
+            </div>
+
+            <!-- VIEW & ORIENTATION -->
+            <div class="section">
+                <div class="section-title">Projection & View</div>
+                <div class="grid-2">
+                    <div class="control-group">
+                        <label>Tilt Angle (Pitch)</label>
+                        <input id="latTilt" type="range" min="-90" max="90" value="15">
+                        <div class="val-disp"><span>Latitude</span><span id="latTiltVal" class="val-num">15°</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Rotation (Yaw)</label>
+                        <input id="lonRot" type="range" min="-180" max="180" value="0">
+                        <div class="val-disp"><span>Longitude</span><span id="lonRotVal" class="val-num">0°</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLOR & ATMOSPHERE DENSITY -->
+            <div class="section">
+                <div class="section-title">Cloud Density & Colors</div>
+                <div class="grid-2" style="margin-bottom: 10px;">
+                    <div class="control-group">
+                        <label>Sunlit Cloud Tint</label>
+                        <div class="color-picker-wrapper">
+                            <input id="cCloud" type="color" value="#ffffff">
+                            <span style="font-size:0.75rem">Bright</span>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label>Cloud Shadow Tint</label>
+                        <div class="color-picker-wrapper">
+                            <input id="cShadow" type="color" value="#889cb0">
+                            <span style="font-size:0.75rem">Base</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="control-group">
+                        <label>Global Coverage</label>
+                        <input id="coverage" type="range" min="0.0" max="1.0" step="0.01" value="0.42">
+                        <div class="val-disp"><span>Density</span><span id="coverageVal" class="val-num">0.42</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Wispy Edge Softness</label>
+                        <input id="softness" type="range" min="0.05" max="0.5" step="0.01" value="0.20">
+                        <div class="val-disp"><span>Alpha Fade</span><span id="softnessVal" class="val-num">0.20</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Max Alpha (Opacity Limit)</label>
+                        <input id="maxAlpha" type="range" min="0.2" max="1.0" step="0.01" value="1.0">
+                        <div class="val-disp"><span>Max Opacity</span><span id="maxAlphaVal" class="val-num">1.00</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TURBULENCE & WINDS -->
+            <div class="section">
+                <div class="section-title">Atmospheric Dynamics</div>
+                <div class="grid-2">
+                    <div class="control-group">
+                        <label>Cloud System Scale</label>
+                        <input id="scaleBase" type="range" min="0.5" max="4.0" step="0.1" value="1.8">
+                        <div class="val-disp"><span>Feature Size</span><span id="scaleBaseVal" class="val-num">1.8</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Trade-Wind Stretch</label>
+                        <input id="stretchX" type="range" min="0.5" max="4.0" step="0.1" value="1.5">
+                        <div class="val-disp"><span>Zonal Shear</span><span id="stretchXVal" class="val-num">1.5</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Organic Distortion</label>
+                        <input id="warpStrength" type="range" min="0.0" max="2.0" step="0.05" value="0.65">
+                        <div class="val-disp"><span>Turbulence</span><span id="warpStrengthVal" class="val-num">0.65</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Limb Fade</label>
+                        <input id="limbDarkening" type="range" min="0.0" max="1.0" step="0.05" value="0.35">
+                        <div class="val-disp"><span>3D Shading</span><span id="limbDarkeningVal" class="val-num">0.35</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Latitude Banding</label>
+                        <input id="latBanding" type="range" min="0.0" max="1.0" step="0.05" value="0.0">
+                        <div class="val-disp"><span>ITCZ / Storm Track</span><span id="latBandingVal" class="val-num">0.0</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Cellular Texture</label>
+                        <input id="cellularAmount" type="range" min="0.0" max="1.0" step="0.05" value="0.0">
+                        <div class="val-disp"><span>Popcorn / Cumulus</span><span id="cellularAmountVal" class="val-num">0.0</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VORTEX / CYCLONE FEATURE -->
+            <div class="section">
+                <div class="section-title">Cyclonic Storm / Vortex (Optional)</div>
+                <div class="grid-2">
+                    <div class="control-group">
+                        <label>Vortex Size (0 = Disabled)</label>
+                        <input id="vortexRadius" type="range" min="0.0" max="1.2" step="0.02" value="0.0">
+                        <div class="val-disp"><span>Coverage Radius</span><span id="vortexRadiusVal" class="val-num">0.00</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Vortex Density Boost</label>
+                        <input id="vortexDensity" type="range" min="0.0" max="2.0" step="0.05" value="0.5">
+                        <div class="val-disp"><span>Thickness Boost</span><span id="vortexDensityVal" class="val-num">0.50</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Spiral Shear Power</label>
+                        <input id="vortexSwirl" type="range" min="0.0" max="10.0" step="0.2" value="3.5">
+                        <div class="val-disp"><span>Twist</span><span id="vortexSwirlVal" class="val-num">3.5</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Latitude Pos</label>
+                        <input id="vortexLat" type="range" min="-90" max="90" value="20">
+                        <div class="val-disp"><span>Y Pos</span><span id="vortexLatVal" class="val-num">20°</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label>Longitude Pos</label>
+                        <input id="vortexLon" type="range" min="-90" max="90" value="0">
+                        <div class="val-disp"><span>X Pos</span><span id="vortexLonVal" class="val-num">0°</span></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- FAST PERLIN NOISE ENGINE ---
+        const srcArr = [
+            151,160,137,91,90,15,131,13,201,95,96,53,194,233,7,225,140,36,103,30,69,142,8,99,37,240,21,10,23,
+            190,6,148,247,120,234,75,0,26,56,62,94,252,219,203,117,35,11,32,57,177,33,88,237,149,56,87,174,20,
+            125,136,171,168,68,175,74,165,71,134,139,48,27,166,77,146,158,231,83,111,229,122,60,211,133,230,22,
+            254,238,85,19,244,250,50,49,228,64,2,208,86,147,214,30,67,98,114,135,193,40,113,12,87,243,65,31,
+            241,18,101,104,89,14,242,160,240,155,152,22,191,24,189,29,145,245,184,73,130,201,245,230,58,126,92,
+            209,121,169,4,198,182,72,25,41,95,174,90,246,14,222,253,210,185,132,188,218,80,248,82,144,120,43,154,23
+        ];
+        const p = new Uint8Array(512);
+        for(let i=0; i<256; i++) p[i] = p[i+256] = srcArr[i];
+
+        function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+        function lerp(t, a, b) { return a + t * (b - a); }
+        function smoothstep(min, max, value) {
+            let x = Math.max(0, Math.min(1, (value - min) / (max - min)));
+            return x * x * (3 - 2 * x);
+        }
+        
+        function grad3D(hash, x, y, z) {
+            const h = hash & 15;
+            const u = h < 8 ? x : y;
+            const v = h < 4 ? y : h === 12 || h === 14 ? x : z;
+            return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
+        }
+
+        function noise3D(x, y, z) {
+            const X = Math.floor(x) & 255; const Y = Math.floor(y) & 255; const Z = Math.floor(z) & 255;
+            x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+            const u = fade(x); const v = fade(y); const w = fade(z);
+            const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z;
+            const B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+            return lerp(w, lerp(v, lerp(u, grad3D(p[AA], x, y, z), grad3D(p[BA], x - 1, y, z)),
+                                   lerp(u, grad3D(p[AB], x, y - 1, z), grad3D(p[BB], x - 1, y - 1, z))),
+                           lerp(v, lerp(u, grad3D(p[AA + 1], x, y, z - 1), grad3D(p[BA + 1], x - 1, y, z - 1)),
+                                   lerp(u, grad3D(p[AB + 1], x, y - 1, z - 1), grad3D(p[BB + 1], x - 1, y - 1, z - 1))));
+        }
+
+        function fbm3D(x, y, z, octaves) {
+            let total = 0; let freq = 1.0; let amp = 1.0; let maxAmp = 0;
+            for(let i = 0; i < octaves; i++) {
+                total += noise3D(x * freq, y * freq, z * freq) * amp;
+                maxAmp += amp;
+                freq *= 2.05;
+                amp *= 0.5;
+            }
+            return (total / maxAmp) * 0.5 + 0.5;
+        }
+
+        // Ridged multifractal — produces thin bright veins/filaments (streaky wisp detail),
+        // used as a texture modulator rather than the primary cloud shape.
+        function ridgedFbm3D(x, y, z, octaves, gain, lacunarity) {
+            let total = 0, freq = 1.0, amp = 0.5, maxAmp = 0, prev = 1.0;
+            for (let i = 0; i < octaves; i++) {
+                let n = noise3D(x * freq, y * freq, z * freq);
+                n = 1.0 - Math.abs(n);
+                n = n * n;
+                total += n * amp * prev;
+                prev = n;
+                maxAmp += amp;
+                freq *= lacunarity;
+                amp *= gain;
+            }
+            return total / maxAmp;
+        }
+
+        // Tangent-plane basis (east, north) at a point on a roughly-unit sphere direction vector.
+        function tangentBasis(px, py, pz) {
+            // east = normalize(cross(up=(0,1,0), p))  =  normalize(pz, 0, -px)
+            let ex = pz, ey = 0, ez = -px;
+            let elen = Math.sqrt(ex*ex + ey*ey + ez*ez);
+            if (elen < 1e-5) { ex = 1; ey = 0; ez = 0; elen = 1; } // pole fallback
+            ex /= elen; ey /= elen; ez /= elen;
+            // north = cross(p, east)
+            let nx = py*ez - pz*ey, ny = pz*ex - px*ez, nz = px*ey - py*ex;
+            let nlen = Math.sqrt(nx*nx + ny*ny + nz*nz) || 1;
+            nx /= nlen; ny /= nlen; nz /= nlen;
+            return [ex, ey, ez, nx, ny, nz];
+        }
+
+        // Curl-noise domain warp: displaces a point along a divergence-free flow derived from
+        // a scalar potential field. This is what produces natural swirls/eddies/storm spirals
+        // throughout the cloud field, instead of needing an explicit vortex everywhere.
+        function curlWarp(px, py, pz, freq, strength, octaves, eps) {
+            const [ex, ey, ez, nx, ny, nz] = tangentBasis(px, py, pz);
+            const p1 = fbm3D((px+nx*eps)*freq, (py+ny*eps)*freq, (pz+nz*eps)*freq, octaves);
+            const p2 = fbm3D((px-nx*eps)*freq, (py-ny*eps)*freq, (pz-nz*eps)*freq, octaves);
+            const p3 = fbm3D((px+ex*eps)*freq, (py+ey*eps)*freq, (pz+ez*eps)*freq, octaves);
+            const p4 = fbm3D((px-ex*eps)*freq, (py-ey*eps)*freq, (pz-ez*eps)*freq, octaves);
+            const dPsidN = (p1 - p2) / (2*eps);
+            const dPsidE = (p3 - p4) / (2*eps);
+            const curlE =  dPsidN;
+            const curlN = -dPsidE;
+            return [
+                px + (curlE*ex + curlN*nx) * strength,
+                py + (curlE*ey + curlN*ny) * strength,
+                pz + (curlE*ez + curlN*nz) * strength
+            ];
+        }
+
+        // Worley (cellular) noise — nearest-feature-point distance. Perlin/ridged fbm alone can't
+        // produce the puffy "popcorn" cell structure of real stratocumulus/cumulus decks; this can.
+        function worleyHash3(xi, yi, zi) {
+            const a = p[xi & 255];
+            const b = p[(a + (yi & 255)) & 255];
+            const c = p[(b + (zi & 255)) & 255];
+            return [ p[c] / 255, p[(c + 1) & 255] / 255, p[(c + 2) & 255] / 255 ];
+        }
+        function worley3D(x, y, z) {
+            const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+            let minDist = 999;
+            for (let dxi = -1; dxi <= 1; dxi++)
+            for (let dyi = -1; dyi <= 1; dyi++)
+            for (let dzi = -1; dzi <= 1; dzi++) {
+                const cx = xi + dxi, cy = yi + dyi, cz = zi + dzi;
+                const h = worleyHash3(cx, cy, cz);
+                const fx = cx + h[0], fy = cy + h[1], fz = cz + h[2];
+                const ddx = fx - x, ddy = fy - y, ddz = fz - z;
+                const dist = Math.sqrt(ddx*ddx + ddy*ddy + ddz*ddz);
+                if (dist < minDist) minDist = dist;
+            }
+            return minDist;
+        }
+
+        function hexToRgb(hex) {
+            const bigint = parseInt(hex.slice(1), 16);
+            return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
+        }
+
+        const canvas = document.getElementById('cloudCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Reads all current control values from the DOM (and updates their live-value labels).
+        function readCloudParams() {
+            const params = {
+                latTilt: parseFloat(document.getElementById('latTilt').value),
+                lonRot: parseFloat(document.getElementById('lonRot').value),
+                coverage: parseFloat(document.getElementById('coverage').value),
+                softness: parseFloat(document.getElementById('softness').value),
+                maxAlpha: parseFloat(document.getElementById('maxAlpha').value),
+                scaleBase: parseFloat(document.getElementById('scaleBase').value),
+                warpStrength: parseFloat(document.getElementById('warpStrength').value),
+                stretchX: parseFloat(document.getElementById('stretchX').value),
+                limbDarkening: parseFloat(document.getElementById('limbDarkening').value),
+                latBanding: parseFloat(document.getElementById('latBanding').value),
+                cellularAmount: parseFloat(document.getElementById('cellularAmount').value),
+                vortexRadius: parseFloat(document.getElementById('vortexRadius').value),
+                vortexDensity: parseFloat(document.getElementById('vortexDensity').value),
+                vortexSwirl: parseFloat(document.getElementById('vortexSwirl').value),
+                vortexLat: parseFloat(document.getElementById('vortexLat').value),
+                vortexLon: parseFloat(document.getElementById('vortexLon').value),
+                patternSeed: parseFloat(document.getElementById('patternSeed').value),
+                isRockyMode: document.getElementById('rockyModeToggle').checked,
+                cCloud: document.getElementById('cCloud').value,
+                cShadow: document.getElementById('cShadow').value
+            };
+
+            document.getElementById('latTiltVal').innerText = params.latTilt + '°';
+            document.getElementById('lonRotVal').innerText = params.lonRot + '°';
+            document.getElementById('coverageVal').innerText = params.coverage;
+            document.getElementById('softnessVal').innerText = params.softness;
+            document.getElementById('maxAlphaVal').innerText = params.maxAlpha.toFixed(2);
+            document.getElementById('scaleBaseVal').innerText = params.scaleBase;
+            document.getElementById('warpStrengthVal').innerText = params.warpStrength;
+            document.getElementById('stretchXVal').innerText = params.stretchX;
+            document.getElementById('limbDarkeningVal').innerText = params.limbDarkening;
+            document.getElementById('latBandingVal').innerText = params.latBanding;
+            document.getElementById('cellularAmountVal').innerText = params.cellularAmount;
+            document.getElementById('patternSeedVal').innerText = params.patternSeed;
+            document.getElementById('vortexRadiusVal').innerText = params.vortexRadius;
+            document.getElementById('vortexDensityVal').innerText = params.vortexDensity.toFixed(2);
+            document.getElementById('vortexSwirlVal').innerText = params.vortexSwirl;
+            document.getElementById('vortexLatVal').innerText = params.vortexLat + '°';
+            document.getElementById('vortexLonVal').innerText = params.vortexLon + '°';
+
+            return params;
+        }
+
+        // Core renderer — used for both the live preview canvas and high-res PNG export.
+        // Builds the cloud field from a cascade of curl-noise domain warps (macro weather
+        // bands -> meso eddies -> fine turbulence) so swirls/eddies/storm spirals emerge
+        // naturally, then combines a broad "body" shape with a streaky "wisp" modulator,
+        // a slow macro coverage-band field, edge roughening, and internal mottling.
+        function computeCloudsBuffer(size, params) {
+            const radius = size / 2;
+            const data = new Uint8ClampedArray(size * size * 4);
+
+            const tilt = params.latTilt * Math.PI / 180;
+            const rot = params.lonRot * Math.PI / 180;
+            const coverage = params.coverage;
+            const softness = params.softness;
+            const maxAlphaSetting = params.maxAlpha;
+            const scaleBase = params.scaleBase;
+            const warpStrength = params.warpStrength;
+            const stretchX = params.stretchX;
+            const limbDarkening = params.limbDarkening;
+
+            const vRadius = params.vortexRadius;
+            const vDensity = params.vortexDensity;
+            const vSwirl = params.vortexSwirl;
+            const vLat = params.vortexLat * Math.PI / 180;
+            const vLon = params.vortexLon * Math.PI / 180;
+
+            const isRockyMode = params.isRockyMode;
+            const latBandStrength = params.latBanding || 0;
+            const cellularAmount = params.cellularAmount || 0;
+
+            // Pattern seed — derived offsets that shift the noise domain to a different,
+            // uncorrelated neighborhood so "Reroll Pattern" gives a genuinely new arrangement
+            // instead of the same underlying pattern reshaped by the other sliders.
+            const seed = params.patternSeed || 0;
+            const seedOffX = seed * 13.7137;
+            const seedOffY = seed * 9.2381;
+            const seedOffZ = seed * 5.3159;
+
+            const rgbCloud = hexToRgb(params.cCloud);
+            const rgbShadow = hexToRgb(params.cShadow);
+
+            const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+            const cosR = Math.cos(rot), sinR = Math.sin(rot);
+
+            const vCenterX = Math.sin(vLon) * Math.cos(vLat);
+            const vCenterY = Math.sin(vLat);
+            const vCenterZ = Math.cos(vLon) * Math.cos(vLat);
+
+            for (let y = 0; y < size; y++) {
+                const dy = (y - radius) / radius;
+                for (let x = 0; x < size; x++) {
+                    const dx = (x - radius) / radius;
+                    const dSq = dx * dx + dy * dy;
+                    const pIdx = (y * size + x) * 4;
+
+                    if (dSq > 1.0) { data[pIdx + 3] = 0; continue; }
+
+                    const sphereZ = Math.sqrt(1.0 - dSq);
+
+                    // 3D Sphere Rotation Transforms
+                    let xR = dx * cosR - sphereZ * sinR;
+                    let zR = dx * sinR + sphereZ * cosR;
+                    let yF = dy * cosT - zR * sinT;
+                    let zF = dy * sinT + zR * cosT;
+                    let xF = xR;
+
+                    xF += seedOffX; yF += seedOffY; zF += seedOffZ;
+
+                    // --- CURL-NOISE ADVECTION CASCADE ---
+                    // Large weather-system bands, then meso eddies, then fine turbulence —
+                    // each stage warps the point already warped by the previous stage.
+                    let [ax, ay, az] = curlWarp(xF, yF, zF, 0.45, warpStrength * 0.11, 3, 0.07);
+                    let [bx, by, bz] = curlWarp(ax, ay, az, scaleBase * 0.55, warpStrength * 0.07, 3, 0.05);
+                    let [wx, wy, wz] = curlWarp(bx, by, bz, scaleBase * 1.6, warpStrength * 0.035, 2, 0.03);
+
+                    let vortexDensityFactor = 0.0;
+
+                    // --- VORTEX DOMAIN TWIST & DENSITY (explicit storm, rides on top of the flow) ---
+                    if (vRadius > 0.01) {
+                        let ddx = wx - vCenterX, ddy = wy - vCenterY, ddz = wz - vCenterZ;
+                        let distToVortex = Math.sqrt(ddx*ddx + ddy*ddy + ddz*ddz);
+
+                        if (distToVortex < vRadius) {
+                            let blend = 1.0 - smoothstep(0.0, vRadius, distToVortex);
+                            let twistAngle = blend * blend * vSwirl;
+
+                            let vx = wx - vCenterX;
+                            let vy = wy - vCenterY;
+                            let cosTwist = Math.cos(twistAngle);
+                            let sinTwist = Math.sin(twistAngle);
+
+                            wx = vCenterX + (vx * cosTwist - vy * sinTwist);
+                            wy = vCenterY + (vx * sinTwist + vy * cosTwist);
+
+                            vortexDensityFactor = blend * vDensity;
+                        }
+                    }
+
+                    // --- NOISE SAMPLING ---
+                    let nx = (wx / stretchX) * scaleBase;
+                    let ny = wy * scaleBase * (isRockyMode ? 1.2 : 1.0);
+                    let nz = wz * scaleBase;
+
+                    // Broad, filled cloud-body shape (smooth fbm — organic mass, not thin veins)
+                    let body = fbm3D(nx, ny, nz, 6);
+                    // Streaky fine wisp texture — its influence is tied to Organic Distortion,
+                    // so low distortion reads as soft blobby cumulus and high distortion reads
+                    // as torn, turbulent streaks. At distortion=0 this term is inert.
+                    let wisp = ridgedFbm3D(nx*1.8 + 31.4, ny*1.8 - 7.7, nz*1.8 + 19.2, 4, 0.5, 2.1);
+
+                    // Local style field — lets different regions of the SAME planet read calmer
+                    // or stormier, instead of one uniform "mood" everywhere in the render.
+                    let localStyle = fbm3D(xF*0.25 - 91.3, yF*0.25 + 44.1, zF*0.25 - 12.7, 3);
+                    let wispAmount = Math.min(1.0, warpStrength / 1.4) * (0.45 + 0.9 * localStyle);
+
+                    let cloudVal = body + (wisp - 0.5) * (0.30 + 0.55 * wispAmount);
+
+                    // Cellular/Worley "popcorn" texture — the puffy cell structure of real
+                    // cumulus/stratocumulus decks that Perlin-based noise alone can't produce.
+                    let cellularNorm = 0.5;
+                    if (cellularAmount > 0.01) {
+                        let cellFreq = scaleBase * 5.0;
+                        let cellRaw = worley3D(wx*cellFreq + 7.3, wy*cellFreq - 3.1, wz*cellFreq + 5.8);
+                        cellularNorm = 1.0 - Math.min(1.0, cellRaw / 0.72);
+                        cloudVal += (cellularNorm - 0.42) * cellularAmount * 0.45;
+                    }
+
+                    cloudVal += vortexDensityFactor;
+
+                    // Slow macro band field — controls WHERE cloud fronts / clear zones sit,
+                    // sampled from the stable (unwarped) frame so bands read as coherent fronts.
+                    // The contrast curve is stretched deliberately: without it, high coverage
+                    // settings compress everything toward "moderately cloudy everywhere" — a
+                    // wall of noise instead of real weather systems separated by open sky. The
+                    // jitter breaks up the macro field's own smooth contour rings, which a tight
+                    // contrast curve would otherwise expose as visible banding.
+                    let macroCoverageField = fbm3D((xF/stretchX) * 0.85, yF * 0.85, zF * 0.85, 5);
+                    let mcJitter = fbm3D(xF*1.1 + 3.3, yF*1.1 - 7.7, zF*1.1 + 2.2, 3) - 0.5;
+                    let mcContrast = smoothstep(0.33, 0.67, macroCoverageField + mcJitter * 0.12);
+                    let contrastedCoverage = coverage * (0.07 + 1.45 * mcContrast);
+                    // Fade the contrast effect out as base coverage approaches 1.0 — a near-total
+                    // overcast planet (thick Venusian deck, gas giant) shouldn't get carved-out
+                    // clear hemispheres the way a partial-cover Earth-like planet should.
+                    let towardUniform = smoothstep(0.68, 0.94, coverage);
+                    let localCoverage = lerp(towardUniform, contrastedCoverage, coverage);
+
+                    // Latitude banding — Earth-like ITCZ equatorial belt, subtropical dry zones,
+                    // and mid-latitude storm track, meandering rather than perfectly striped
+                    // because it's sampled from the macro-curl-warped position, not raw latitude.
+                    if (latBandStrength > 0.001) {
+                        let latN = Math.max(-1, Math.min(1, ay - seedOffY));
+                        let latAbs = Math.abs(latN);
+                        let itcz = Math.exp(-(latN*latN) / (2*0.16*0.16)) * 1.0;
+                        let dryZone = Math.exp(-((latAbs-0.42)*(latAbs-0.42)) / (2*0.11*0.11)) * -0.65;
+                        let stormTrack = Math.exp(-((latAbs-0.70)*(latAbs-0.70)) / (2*0.14*0.14)) * 0.55;
+                        let polarTaper = -0.25 * smoothstep(0.88, 1.0, latAbs);
+                        let latFactor = 1.0 + latBandStrength * (itcz + dryZone + stormTrack + polarTaper);
+                        localCoverage *= Math.max(0.1, latFactor);
+                    }
+                    localCoverage = Math.min(1.3, Math.max(0.0, localCoverage));
+
+                    let minThresh = 1.0 - localCoverage;
+                    let maxThresh = minThresh + softness;
+
+                    // Fine edge-roughening breaks up the threshold boundary (torn/frayed edges)
+                    let edgeNoise = fbm3D(nx*3.1 - 5.5, ny*3.1 + 9.2, nz*3.1 - 2.6, 3);
+                    let roughenedVal = cloudVal + (edgeNoise - 0.5) * softness * 0.9;
+
+                    let alpha = 0;
+                    if (roughenedVal > minThresh) {
+                        alpha = (roughenedVal - minThresh) / Math.max(1e-4, (maxThresh - minThresh));
+                        alpha = Math.min(1.0, Math.max(0.0, alpha));
+                    }
+
+                    // Punch up contrast so the result reads as mostly-bright or mostly-dark, like
+                    // real satellite imagery, instead of washed-out mid-gray everywhere
+                    alpha = smoothstep(0.18, 0.82, alpha);
+
+                    if (alpha <= 0.0) { data[pIdx + 3] = 0; continue; }
+
+                    // Internal mottling — subtle self-texture within thick cloud masses, with
+                    // the cellular field darkening cell boundaries for a puffy, non-flat deck
+                    let mottle = fbm3D(nx*5.5 + 2.1, ny*5.5 - 6.4, nz*5.5 + 14.3, 4);
+                    let mottleShade = (0.88 + 0.24 * mottle) * (1.0 - cellularAmount * 0.55 * (1.0 - cellularNorm));
+
+                    let limbFactor = Math.pow(sphereZ, limbDarkening);
+                    let densityColorFactor = Math.pow(alpha, 0.75);
+
+                    let r = lerp(densityColorFactor, rgbShadow[0], rgbCloud[0]) * limbFactor * mottleShade;
+                    let g = lerp(densityColorFactor, rgbShadow[1], rgbCloud[1]) * limbFactor * mottleShade;
+                    let b = lerp(densityColorFactor, rgbShadow[2], rgbCloud[2]) * limbFactor * mottleShade;
+
+                    data[pIdx]     = Math.max(0, Math.min(255, r));
+                    data[pIdx + 1] = Math.max(0, Math.min(255, g));
+                    data[pIdx + 2] = Math.max(0, Math.min(255, b));
+                    data[pIdx + 3] = Math.max(0, Math.min(255, alpha * 255 * maxAlphaSetting * limbFactor));
+                }
+            }
+            return data;
+        }
+
+        function generateClouds() {
+            const size = canvas.width;
+            const params = readCloudParams();
+            const data = computeCloudsBuffer(size, params);
+            const imgData = new ImageData(data, size, size);
+            ctx.clearRect(0, 0, size, size);
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        function toggleRealisticMode() {
+            const toggle = document.getElementById('rockyModeToggle');
+            if (event.target !== toggle) toggle.checked = !toggle.checked;
+            
+            if (toggle.checked) {
+                document.getElementById('coverage').value = 0.48;
+                document.getElementById('softness').value = 0.22;
+                document.getElementById('scaleBase').value = 2.1;
+                document.getElementById('stretchX').value = 1.5;
+                document.getElementById('warpStrength').value = 1.05;
+                document.getElementById('limbDarkening').value = 0.35;
+                document.getElementById('latBanding').value = 0.5;
+                document.getElementById('cellularAmount').value = 0.38;
+            }
+            generateClouds();
+        }
+
+        function applyPresetDropdown() {
+            const val = document.getElementById('presetSelect').value;
+            const rockyToggle = document.getElementById('rockyModeToggle');
+
+            if (val === 'earth') {
+                rockyToggle.checked = true;
+                document.getElementById('coverage').value = 0.48;
+                document.getElementById('softness').value = 0.22;
+                document.getElementById('scaleBase').value = 2.1;
+                document.getElementById('stretchX').value = 1.5;
+                document.getElementById('warpStrength').value = 1.05;
+                document.getElementById('vortexRadius').value = 0.0;
+                document.getElementById('vortexDensity').value = 0.5;
+                document.getElementById('latBanding').value = 0.5;
+                document.getElementById('cellularAmount').value = 0.38;
+                document.getElementById('cCloud').value = '#ffffff';
+                document.getElementById('cShadow').value = '#889cb0';
+            } else if (val === 'cirrus') {
+                rockyToggle.checked = false;
+                document.getElementById('coverage').value = 0.34;
+                document.getElementById('softness').value = 0.30;
+                document.getElementById('scaleBase').value = 3.0;
+                document.getElementById('stretchX').value = 2.0;
+                document.getElementById('warpStrength').value = 0.65;
+                document.getElementById('vortexRadius').value = 0.0;
+                document.getElementById('latBanding').value = 0.1;
+                document.getElementById('cellularAmount').value = 0.08;
+                document.getElementById('cCloud').value = '#ffffff';
+                document.getElementById('cShadow').value = '#a2b4c7';
+            } else if (val === 'stormy') {
+                rockyToggle.checked = false;
+                document.getElementById('coverage').value = 0.62;
+                document.getElementById('softness').value = 0.16;
+                document.getElementById('scaleBase').value = 1.9;
+                document.getElementById('stretchX').value = 1.3;
+                document.getElementById('warpStrength').value = 1.35;
+                document.getElementById('vortexRadius').value = 0.40;
+                document.getElementById('vortexDensity').value = 0.7;
+                document.getElementById('vortexSwirl').value = 5.0;
+                document.getElementById('vortexLat').value = 15;
+                document.getElementById('latBanding').value = 0.35;
+                document.getElementById('cellularAmount').value = 0.42;
+                document.getElementById('cCloud').value = '#f0f4f8';
+                document.getElementById('cShadow').value = '#6b7d90';
+            } else if (val === 'trappist') {
+                rockyToggle.checked = false;
+                document.getElementById('coverage').value = 0.40;
+                document.getElementById('softness').value = 0.24;
+                document.getElementById('scaleBase').value = 1.7;
+                document.getElementById('stretchX').value = 1.2;
+                document.getElementById('warpStrength').value = 0.90;
+                document.getElementById('vortexRadius').value = 0.85;
+                document.getElementById('vortexDensity').value = 0.8;
+                document.getElementById('vortexSwirl').value = 5.5;
+                document.getElementById('vortexLat').value = 0;
+                document.getElementById('vortexLon').value = 0;
+                document.getElementById('latBanding').value = 0.0;
+                document.getElementById('cellularAmount').value = 0.40;
+                document.getElementById('cCloud').value = '#ffffff';
+                document.getElementById('cShadow').value = '#7b8c9e';
+            } else if (val === 'venus') {
+                rockyToggle.checked = false;
+                document.getElementById('coverage').value = 0.95;
+                document.getElementById('softness').value = 0.35;
+                document.getElementById('scaleBase').value = 1.3;
+                document.getElementById('stretchX').value = 3.8;
+                document.getElementById('warpStrength').value = 1.40;
+                document.getElementById('vortexRadius').value = 0.0;
+                document.getElementById('latBanding').value = 0.0;
+                document.getElementById('cellularAmount').value = 0.12;
+                document.getElementById('cCloud').value = '#ebdcb9';
+                document.getElementById('cShadow').value = '#8a7752';
+            } else if (val === 'gasgiant') {
+                rockyToggle.checked = false;
+                document.getElementById('coverage').value = 0.88;
+                document.getElementById('softness').value = 0.14;
+                document.getElementById('scaleBase').value = 1.0;
+                document.getElementById('stretchX').value = 4.2;
+                document.getElementById('warpStrength').value = 1.60;
+                document.getElementById('vortexRadius').value = 0.28;
+                document.getElementById('vortexDensity').value = 0.55;
+                document.getElementById('vortexSwirl').value = 6.5;
+                document.getElementById('vortexLat').value = -25;
+                document.getElementById('latBanding').value = 0.0;
+                document.getElementById('cellularAmount').value = 0.22;
+                document.getElementById('cCloud').value = '#e3c6a4';
+                document.getElementById('cShadow').value = '#825f3b';
+            }
+            generateClouds();
+        }
+
+        function exportCloudPNG() {
+            const exportBtn = document.getElementById('exportBtn');
+            const size = parseInt(document.getElementById('exportRes').value, 10);
+            const params = readCloudParams();
+
+            const originalLabel = exportBtn.innerText;
+            exportBtn.innerText = 'Rendering ' + size + '×' + size + '...';
+            exportBtn.disabled = true;
+
+            // Yield a frame so the button text updates before the (potentially heavy) render blocks the thread
+            setTimeout(() => {
+                const data = computeCloudsBuffer(size, params);
+                const offCanvas = document.createElement('canvas');
+                offCanvas.width = size;
+                offCanvas.height = size;
+                const offCtx = offCanvas.getContext('2d');
+                offCtx.putImageData(new ImageData(data, size, size), 0, 0);
+
+                const dataUrl = offCanvas.toDataURL("image/png");
+                const downloadLink = document.createElement("a");
+                downloadLink.href = dataUrl;
+                downloadLink.download = `front_clouds_${size}x${size}.png`;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+
+                exportBtn.innerText = originalLabel;
+                exportBtn.disabled = false;
+            }, 20);
+        }
+
+        function rerollPattern() {
+            const newSeed = Math.floor(Math.random() * 1000);
+            document.getElementById('patternSeed').value = newSeed;
+            generateClouds();
+        }
+
+        const inputIds = [
+            'latTilt', 'lonRot', 'coverage', 'softness', 'maxAlpha', 'scaleBase', 'warpStrength', 
+            'stretchX', 'limbDarkening', 'cCloud', 'cShadow', 'vortexRadius', 'vortexDensity', 
+            'vortexSwirl', 'vortexLat', 'vortexLon', 'patternSeed', 'latBanding', 'cellularAmount'
+        ];
+
+        // Coalesce rapid slider-drag 'input' events into one render per animation frame —
+        // the added noise cost (curl warp cascade + optional Worley) makes naive per-event
+        // regeneration feel laggy during a fast drag.
+        let renderPending = false;
+        function scheduleGenerateClouds() {
+            if (renderPending) return;
+            renderPending = true;
+            requestAnimationFrame(() => { renderPending = false; generateClouds(); });
+        }
+        inputIds.forEach(id => document.getElementById(id).addEventListener('input', scheduleGenerateClouds));
+
+        // Initial setup
+        document.getElementById('rockyModeToggle').checked = true;
+        generateClouds();
+    </script>
+</body>
+</html>
